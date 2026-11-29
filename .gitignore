@@ -1,0 +1,13 @@
+node_modules/
+dist/
+dist-test/
+.secret/
+.superpowers/
+*.vsix
+.env
+.env.*
+!.env.example
+
+# AI agent & workflow artifacts
+.agents/
+docs/superpowers/

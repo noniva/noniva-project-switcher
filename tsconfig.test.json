@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "lib": ["ES2022", "DOM"],
+    "outDir": "dist-test",
+    "rootDir": ".",
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": [
+    "src/core/**/*.ts",
+    "src/extension/localMeta*.ts",
+    "src/extension/uriHelpers*.ts",
+    "src/webview/icons*.ts",
+    "src/webview/render*.ts",
+    "tests/**/*.ts"
+  ]
+}

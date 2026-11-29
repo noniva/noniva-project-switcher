@@ -1,0 +1,141 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Noniva Project Switcher Configuration",
+  "description": "Configuration for the Noniva Project Switcher dashboard, banner, card fields, badges, and per-project overrides.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path or URI to the JSON Schema file.",
+      "default": "./switcher.schema.json"
+    },
+    "version": {
+      "type": "integer",
+      "description": "Configuration schema version.",
+      "minimum": 1,
+      "default": 1
+    },
+    "banner": {
+      "type": "object",
+      "description": "Dashboard header banner configuration.",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether to display the top banner in the dashboard.",
+          "default": true
+        },
+        "title": {
+          "type": "string",
+          "description": "Main banner heading text.",
+          "default": "Noniva Project Switcher"
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Secondary banner description text.",
+          "default": "Pin active workspaces, search by tag or path, and launch windows in one click."
+        },
+        "style": {
+          "type": "string",
+          "description": "Visual presentation style for the banner.",
+          "enum": ["minimal", "accent", "subtle"],
+          "default": "minimal"
+        },
+        "icon": {
+          "type": "string",
+          "description": "Lucide icon name displayed in the banner.",
+          "default": "layers"
+        }
+      }
+    },
+    "defaults": {
+      "type": "object",
+      "description": "Default switching, sorting, and tracking behavior.",
+      "additionalProperties": false,
+      "properties": {
+        "openMode": {
+          "type": "string",
+          "description": "Default window target when opening a project.",
+          "enum": ["current", "newWindow"],
+          "default": "current"
+        },
+        "autoSort": {
+          "type": "string",
+          "description": "Sorting algorithm applied to unpinned projects.",
+          "enum": ["frequency_recency", "recency", "frequency"],
+          "default": "frequency_recency"
+        },
+        "maxHistory": {
+          "type": "integer",
+          "description": "Maximum number of tracked projects retained in history (clamped 10..500).",
+          "minimum": 10,
+          "maximum": 500,
+          "default": 100
+        },
+        "autoOpenPanelFromSidebar": {
+          "type": "boolean",
+          "description": "Automatically open the main dashboard panel when activating the sidebar launcher.",
+          "default": true
+        },
+        "autoTrackOpenedWorkspaces": {
+          "type": "boolean",
+          "description": "Automatically record workspaces and folders opened in VS Code.",
+          "default": true
+        }
+      }
+    },
+    "defaultIcon": {
+      "type": "string",
+      "description": "Fallback Lucide icon name for projects without an explicit icon.",
+      "default": "folder-git"
+    },
+    "cardFields": {
+      "type": "object",
+      "description": "Visibility toggles for fields displayed on each project card.",
+      "additionalProperties": false,
+      "properties": {
+        "showPath": { "type": "boolean", "default": true },
+        "showLastOpened": { "type": "boolean", "default": true },
+        "showOpenCount": { "type": "boolean", "default": true },
+        "showTags": { "type": "boolean", "default": true },
+        "showNote": { "type": "boolean", "default": true },
+        "showOpenModeHint": { "type": "boolean", "default": true }
+      }
+    },
+    "badges": {
+      "type": "array",
+      "description": "Configured tag badges with custom colors and optional icons.",
+      "items": {
+        "type": "object",
+        "required": ["id", "label"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "color": { "type": "string", "default": "#9E9895" },
+          "bgColor": { "type": "string" },
+          "icon": { "type": "string" }
+        }
+      }
+    },
+    "projectOverrides": {
+      "type": "object",
+      "description": "Per-project metadata overrides keyed by workspace folder or file path.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "displayName": { "type": "string" },
+          "icon": { "type": "string" },
+          "color": { "type": "string" },
+          "tags": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "note": { "type": "string" }
+        }
+      }
+    }
+  }
+}

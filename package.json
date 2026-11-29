@@ -1,0 +1,107 @@
+{
+  "name": "noniva-project-switcher",
+  "displayName": "Noniva Project Switcher",
+  "description": "Warm-dark matte bento dashboard for instant VS Code workspace switching.",
+  "version": "0.1.2",
+  "license": "MIT",
+  "publisher": "tongchai",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/noniva/noniva-project-switcher.git"
+  },
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "project",
+    "switcher",
+    "workspace",
+    "bento",
+    "dashboard",
+    "recent"
+  ],
+  "galleryBanner": {
+    "color": "#232122",
+    "theme": "dark"
+  },
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished",
+    "onView:projectSwitcher.sidebarLauncher",
+    "onCommand:projectSwitcher.open",
+    "onCommand:projectSwitcher.quickOpen",
+    "onCommand:projectSwitcher.addFolders",
+    "onCommand:projectSwitcher.openConfig",
+    "onCommand:projectSwitcher.reloadConfig",
+    "onCommand:projectSwitcher.refreshLocalMeta"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "project-switcher",
+          "title": "Noniva Project Switcher",
+          "icon": "media/activity-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "project-switcher": [
+        {
+          "id": "projectSwitcher.sidebarLauncher",
+          "type": "webview",
+          "name": "Switcher"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "projectSwitcher.open",
+        "title": "Open Dashboard",
+        "category": "Noniva Project Switcher"
+      },
+      {
+        "command": "projectSwitcher.quickOpen",
+        "title": "Quick Open Project",
+        "category": "Noniva Project Switcher"
+      },
+      {
+        "command": "projectSwitcher.addFolders",
+        "title": "Add Project Folders...",
+        "category": "Noniva Project Switcher"
+      },
+      {
+        "command": "projectSwitcher.openConfig",
+        "title": "Open Form Config (switcher.config.json)",
+        "category": "Noniva Project Switcher"
+      },
+      {
+        "command": "projectSwitcher.reloadConfig",
+        "title": "Reload Form Config",
+        "category": "Noniva Project Switcher"
+      },
+      {
+        "command": "projectSwitcher.refreshLocalMeta",
+        "title": "Refresh Local Project Metadata",
+        "category": "Noniva Project Switcher"
+      }
+    ]
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node esbuild.mjs",
+    "test": "tsc -p tsconfig.test.json && node --test \"dist-test/tests/**/*.test.js\"",
+    "package": "npm run build -- --production && npx @vscode/vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.2.1",
+    "esbuild": "^0.24.2",
+    "typescript": "^5.7.2"
+  }
+}

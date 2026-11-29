@@ -1,0 +1,7 @@
+{
+  "displayName": "VS Code Project Switcher",
+  "icon": "media/icon.png",
+  "color": "#EB6325",
+  "tags": ["Active", "Extension"],
+  "note": "TypeScript Webview project switcher extension with local metadata support"
+}
