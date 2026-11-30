@@ -2,6 +2,11 @@
 
 All notable changes to **Noniva Project Switcher** (`tongchai.noniva-project-switcher`) will be documented in this file.
 
+## [0.1.4] - 2026-11-30
+
+### Added
+- Added a **Copy Path** quick-action icon button (`copy` Lucide SVG) to both Pinned Cards and Recent & Frequent rows, copying the workspace path via `vscode.env.clipboard.writeText` with toast confirmation.
+
 ## [0.1.3] - 2026-11-30
 
 ### Changed

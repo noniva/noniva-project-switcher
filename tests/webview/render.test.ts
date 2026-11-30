@@ -69,6 +69,7 @@ test('renderIconSvg supports all ICON_NAMES, falls back to folder, and escapes l
   assert.ok(ICON_NAMES.includes('layers'));
   assert.ok(ICON_NAMES.includes('app-window'));
   assert.ok(ICON_NAMES.includes('undo-2'));
+  assert.ok(ICON_NAMES.includes('copy'));
 
   for (const name of ICON_NAMES) {
     const svg = renderIconSvg(name);
@@ -208,6 +209,7 @@ test('every icon-only action button carries a non-empty aria-label and inline sv
   for (const expectedLabel of [
     'Open in New Window',
     'Open in Current Window',
+    'Copy Path',
     'Pin',
     'Unpin',
     'Edit Meta',

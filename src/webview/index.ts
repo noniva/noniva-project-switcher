@@ -399,18 +399,31 @@ function syncPopoverInputsToDraft(): void {
   }
 }
 
-function showUndoToast(message: string, records: ProjectRecord[]): void {
-  pendingUndoRecords = records;
+function showToast(html: string, durationMs = 8000): void {
   if (toastTimer) {
     clearTimeout(toastTimer);
   }
-  toastEl.innerHTML =
-    `${renderIconSvg('undo-2', 15)}` +
-    `<span>${escapeHtml(message)}</span>` +
-    `<button type="button" class="btn-porcelain" data-toast-action="undo">Undo</button>` +
-    `<button type="button" class="icon-btn" data-toast-action="dismiss" aria-label="Dismiss notification">${renderIconSvg('x', 14)}</button>`;
+  toastEl.innerHTML = html;
   toastEl.classList.add('is-visible');
-  toastTimer = setTimeout(hideToast, 8000);
+  toastTimer = setTimeout(hideToast, durationMs);
+}
+
+function showUndoToast(message: string, records: ProjectRecord[]): void {
+  pendingUndoRecords = records;
+  showToast(
+    `${renderIconSvg('undo-2', 15)}` +
+      `<span>${escapeHtml(message)}</span>` +
+      `<button type="button" class="btn-porcelain" data-toast-action="undo">Undo</button>` +
+      `<button type="button" class="icon-btn" data-toast-action="dismiss" aria-label="Dismiss notification">${renderIconSvg('x', 14)}</button>`
+  );
+}
+
+function showInfoToast(icon: string, message: string, durationMs = 2500): void {
+  pendingUndoRecords = [];
+  showToast(
+    `${renderIconSvg(icon, 15)}<span>${escapeHtml(message)}</span>`,
+    durationMs
+  );
 }
 
 function hideToast(): void {
@@ -553,6 +566,17 @@ function handleActionClick(target: HTMLElement, event: MouseEvent): void {
       const mode = target.getAttribute('data-open-mode') as OpenMode | null;
       if (projectId && (mode === 'current' || mode === 'newWindow')) {
         postOpenProject(projectId, mode);
+      }
+      break;
+    }
+    case 'copyPath': {
+      event.stopPropagation();
+      if (projectId) {
+        const item = state.items.find((p) => p.id === projectId);
+        if (item) {
+          vscode.postMessage({ type: 'copyPath', path: item.path });
+          showInfoToast('check', `Copied path: ${item.path}`);
+        }
       }
       break;
     }

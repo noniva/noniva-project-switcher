@@ -131,7 +131,8 @@ export type WebviewToHostMessage =
   | { type: 'openConfig' }
   | { type: 'reloadConfig' }
   | { type: 'refreshLocalMeta' }
-  | { type: 'locateProject'; id: string };
+  | { type: 'locateProject'; id: string }
+  | { type: 'copyPath'; path: string };
 
 export type HostToWebviewMessage =
   | {

@@ -628,6 +628,11 @@ export class PanelManager implements vscode.Disposable {
         await this.reloadConfig(false);
         await this.refreshLocalMeta(undefined, true);
         break;
+      case 'copyPath':
+        if (message.path) {
+          await vscode.env.clipboard.writeText(message.path);
+        }
+        break;
       case 'locateProject':
         await this.locateProjectById(message.id);
         break;

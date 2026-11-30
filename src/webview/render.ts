@@ -151,6 +151,7 @@ function renderQuickActionsHtml(item: ProjectViewItem, openMode: OpenMode): stri
   return (
     `<div class="quick-actions">` +
     `<button type="button" class="icon-btn" data-action="openProjectMode" data-project-id="${safeId}" data-open-mode="${altMode}" aria-label="${altLabel}" title="${altLabel}">${renderIconSvg(altIcon, 15)}</button>` +
+    `<button type="button" class="icon-btn" data-action="copyPath" data-project-id="${safeId}" aria-label="Copy Path" title="Copy Path">${renderIconSvg('copy', 15)}</button>` +
     `<button type="button" class="${pinClass}" data-action="togglePin" data-project-id="${safeId}" data-pinned="${item.pinned ? 'false' : 'true'}" aria-label="${pinLabel}" title="${pinLabel}">${renderIconSvg('pin', 15)}</button>` +
     `<button type="button" class="icon-btn" data-action="editMeta" data-project-id="${safeId}" aria-label="Edit Meta" title="Edit Meta">${renderIconSvg('pencil', 15)}</button>` +
     `<button type="button" class="icon-btn is-danger" data-action="removeProject" data-project-id="${safeId}" aria-label="Remove" title="Remove from list">${renderIconSvg('x', 15)}</button>` +
