@@ -54,7 +54,7 @@ Open your active configuration file with **Noniva Project Switcher: Open Form Co
   "cardFields": {
     "showPath": true,
     "showLastOpened": true,
-    "showOpenCount": true,
+    "showOpenCount": false,
     "showTags": true,
     "showNote": true,
     "showOpenModeHint": true

@@ -10,6 +10,7 @@ import {
 import { filterProjects } from '../core/ordering';
 import { ICON_NAMES, escapeHtml, renderIconSvg } from './icons';
 import {
+  DeckTab,
   RenderState,
   buildMetaUpdateMessage,
   renderAppHtml,
@@ -66,7 +67,7 @@ const DEFAULT_SHELL_CONFIG: SwitcherConfig = {
   cardFields: {
     showPath: true,
     showLastOpened: true,
-    showOpenCount: true,
+    showOpenCount: false,
     showTags: true,
     showNote: true,
     showOpenModeHint: true
@@ -81,6 +82,8 @@ const state: RenderState = {
   items: [],
   config: DEFAULT_SHELL_CONFIG,
   openMode: 'current',
+  deckTab: 'search',
+  tagsExpanded: false,
   query: '',
   activeTag: null,
   selectedIds: new Set<string>(),
@@ -118,11 +121,11 @@ document.body.appendChild(toastEl);
 const SYNC_REGIONS = [
   'topbar-mode',
   'banners',
+  'deck-tabs',
   'hero-header',
   'kbd-hints',
   'pills',
   'stats',
-  'spotlight',
   'results'
 ] as const;
 
@@ -483,6 +486,17 @@ function handleActionClick(target: HTMLElement, event: MouseEvent): void {
       }
       break;
     }
+    case 'setDeckTab': {
+      const nextTab = target.getAttribute('data-deck-tab') as DeckTab | null;
+      if ((nextTab === 'search' || nextTab === 'import') && nextTab !== state.deckTab) {
+        state.deckTab = nextTab;
+        render(false);
+        if (nextTab === 'search') {
+          focusSearchInput();
+        }
+      }
+      break;
+    }
     case 'filterTag': {
       const rawTag = target.getAttribute('data-tag') ?? '';
       const nextTag = rawTag.trim() || null;
@@ -491,6 +505,10 @@ function handleActionClick(target: HTMLElement, event: MouseEvent): void {
       render();
       break;
     }
+    case 'toggleTagsExpanded':
+      state.tagsExpanded = !state.tagsExpanded;
+      render();
+      break;
     case 'clearFilters':
       state.query = '';
       state.activeTag = null;

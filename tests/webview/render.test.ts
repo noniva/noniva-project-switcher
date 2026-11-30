@@ -374,3 +374,76 @@ test('renderAppHtml renders safe brandIconUri as img inside brand-mark and falls
   assert.ok(!xssHtml.includes('javascript:alert(1)'));
   assert.ok(xssHtml.includes('<span class="brand-mark" aria-hidden="true"><svg'));
 });
+
+test('renderAppHtml hides per-project openCount by default and renders it when showOpenCount is enabled', () => {
+  const hiddenHtml = renderAppHtml(
+    makeState({
+      items: [
+        makeItem({ id: 'p1', name: 'pinned-app', pinned: true, openCount: 3, lastOpenedLabel: '5m ago' }),
+        makeItem({ id: 'p2', name: 'recent-app', pinned: false, openCount: 1, lastOpenedLabel: '2h ago' })
+      ]
+    })
+  );
+  assert.equal(hiddenHtml.includes('3 opens'), false);
+  assert.equal(hiddenHtml.includes('1 open'), false);
+  assert.ok(hiddenHtml.includes('5m ago'));
+  assert.ok(hiddenHtml.includes('2h ago'));
+
+  const shownState = makeState({
+    items: [
+      makeItem({ id: 'p1', name: 'pinned-app', pinned: true, openCount: 3, lastOpenedLabel: '5m ago' }),
+      makeItem({ id: 'p2', name: 'recent-app', pinned: false, openCount: 1, lastOpenedLabel: '2h ago' })
+    ]
+  });
+  shownState.config.cardFields.showOpenCount = true;
+  const shownHtml = renderAppHtml(shownState);
+  assert.ok(shownHtml.includes('3 opens'));
+  assert.ok(shownHtml.includes('1 open'));
+});
+
+test('renderAppHtml removes Quick Resume and switches Command Deck between search and import tabs', () => {
+  const searchHtml = renderAppHtml(makeState({ items: [makeItem({ id: 'p1', name: 'App' })] }));
+  assert.equal(searchHtml.includes('Quick Resume'), false);
+  assert.ok(searchHtml.includes('id="searchInput"'));
+  assert.equal(searchHtml.includes('id="dropzone"'), false);
+
+  const importHtml = renderAppHtml(
+    makeState({ deckTab: 'import', items: [makeItem({ id: 'p1', name: 'App' })] })
+  );
+  assert.equal(importHtml.includes('Quick Resume'), false);
+  assert.equal(importHtml.includes('id="searchInput"'), false);
+  assert.ok(importHtml.includes('id="dropzone"'));
+  assert.ok(importHtml.includes('Multi-Project Import'));
+});
+
+test('renderAppHtml collapses tag filter bar by default with More toggle when >4 tags and expands on tagsExpanded', () => {
+  const manyTagsItem = makeItem({
+    id: 'p1',
+    name: 'App',
+    tags: ['Active', 'Client', 'Experiment', 'Archive', 'backend']
+  });
+
+  const collapsedHtml = renderAppHtml(makeState({ items: [manyTagsItem], tagsExpanded: false }));
+  assert.ok(collapsedHtml.includes('class="pills-row"'));
+  assert.ok(collapsedHtml.includes('data-action="toggleTagsExpanded" aria-expanded="false"><span>More</span>'));
+
+  const expandedHtml = renderAppHtml(makeState({ items: [manyTagsItem], tagsExpanded: true }));
+  assert.ok(expandedHtml.includes('class="pills-row is-expanded"'));
+  assert.ok(expandedHtml.includes('data-action="toggleTagsExpanded" aria-expanded="true"><span>Less</span>'));
+});
+
+test('renderAppHtml renders compact inline deck-stats-chip without stat-strip', () => {
+  const html = renderAppHtml(
+    makeState({
+      items: [
+        makeItem({ id: 'p1', name: 'A', pinned: true, openCount: 4 }),
+        makeItem({ id: 'p2', name: 'B', pinned: false, openCount: 2 })
+      ]
+    })
+  );
+  assert.equal(html.includes('class="stat-strip"'), false);
+  assert.ok(html.includes('class="deck-stats-chip" data-region="stats"'));
+  assert.ok(html.includes('<strong>2</strong> Projects'));
+  assert.ok(html.includes('<strong>1</strong> Pinned'));
+  assert.ok(html.includes('<strong>6</strong> Opens'));
+});

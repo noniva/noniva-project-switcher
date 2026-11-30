@@ -49,7 +49,7 @@ export const DEFAULT_CONFIG: SwitcherConfig = {
   cardFields: {
     showPath: true,
     showLastOpened: true,
-    showOpenCount: true,
+    showOpenCount: false,
     showTags: true,
     showNote: true,
     showOpenModeHint: true

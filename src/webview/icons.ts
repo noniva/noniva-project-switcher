@@ -20,7 +20,8 @@ export const ICON_NAMES = [
   'alert-triangle',
   'undo-2',
   'app-window',
-  'pencil'
+  'pencil',
+  'chevron-down'
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
@@ -62,7 +63,8 @@ const ICON_PATHS: Record<IconName, string> = {
   'app-window':
     '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/>',
   pencil:
-    '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>'
+    '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+  'chevron-down': '<path d="m6 9 6 6 6-6"/>'
 };
 
 export function escapeHtml(value: string): string {

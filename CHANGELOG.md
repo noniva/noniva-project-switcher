@@ -2,6 +2,15 @@
 
 All notable changes to **Noniva Project Switcher** (`tongchai.noniva-project-switcher`) will be documented in this file.
 
+## [0.1.3] - 2026-11-30
+
+### Changed
+- Replaced the bottom `.stat-strip` with a compact inline `deck-stats-chip` in the **Workspace Command Deck** header (`Projects`, `Pinned`, `Opens`) so Pinned Cards and Recent Rows stay visible above the fold without scrolling.
+- Removed Quick Resume and moved **Multi-Project Import** into a dedicated **Import Projects** tab inside Workspace Command Deck.
+- Collapsed Workspace Command Deck tag filter pills to a single row with a `More` / `Less` toggle.
+- Tightened Recent & Frequent rows into a crisp divided list with folder paths aligned to the project icon and tags + activity time positioned cleanly at the top-right.
+- Updated Dark and Light theme dashboard screenshots (`media/screenshot-dark.png`, `media/screenshot-light.png`).
+
 ## [0.1.2] - 2026-11-30
 
 ### Changed

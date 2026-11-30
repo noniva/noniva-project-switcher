@@ -97,7 +97,7 @@
       "properties": {
         "showPath": { "type": "boolean", "default": true },
         "showLastOpened": { "type": "boolean", "default": true },
-        "showOpenCount": { "type": "boolean", "default": true },
+        "showOpenCount": { "type": "boolean", "default": false },
         "showTags": { "type": "boolean", "default": true },
         "showNote": { "type": "boolean", "default": true },
         "showOpenModeHint": { "type": "boolean", "default": true }

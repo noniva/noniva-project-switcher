@@ -11,10 +11,14 @@ import { escapeHtml, renderIconSvg } from './icons';
 
 export { escapeHtml };
 
+export type DeckTab = 'search' | 'import';
+
 export interface RenderState {
   items: readonly ProjectViewItem[];
   config: SwitcherConfig;
   openMode: OpenMode;
+  deckTab?: DeckTab;
+  tagsExpanded?: boolean;
   query: string;
   activeTag: string | null;
   selectedIds: ReadonlySet<string>;
@@ -228,34 +232,39 @@ function renderRecentRowHtml(item: ProjectViewItem, state: RenderState): string 
     .filter(Boolean)
     .join(' ');
 
+  const titleTooltip = item.note ? `${item.displayName} — ${item.note}` : item.displayName;
   const pathHtml = state.config.cardFields.showPath
     ? `<span class="card-path" title="${safePath}">${safePath}</span>`
     : '';
-  const noteHtml =
-    state.config.cardFields.showNote && item.note
-      ? `<span class="card-note" title="${escapeHtml(item.note)}">${escapeHtml(item.note)}</span>`
-      : '';
   const badgesHtml = renderBadgesHtml(item, state.config.cardFields.showTags);
   const openCountHtml = state.config.cardFields.showOpenCount
-    ? `<span class="tabular">${item.openCount} ${item.openCount === 1 ? 'open' : 'opens'}</span>`
+    ? `<span class="activity-pill tabular">${item.openCount} ${item.openCount === 1 ? 'open' : 'opens'}</span>`
     : '';
-  const lastOpenedHtml = state.config.cardFields.showLastOpened
-    ? `<span class="tabular">${escapeHtml(item.lastOpenedLabel)}</span>`
-    : '';
+  const lastOpenedHtml =
+    state.config.cardFields.showLastOpened && item.lastOpenedLabel
+      ? `<span class="activity-pill tabular">${escapeHtml(item.lastOpenedLabel)}</span>`
+      : '';
 
   return (
     `<div class="${classes}" style="--card-accent: ${accent}" data-project-id="${safeId}" data-pinned="false" draggable="true" tabindex="0" role="listitem">` +
-    `<div class="recent-col-main">` +
+    `<span class="grip" aria-hidden="true">${renderIconSvg('grip-vertical', 14)}</span>` +
     `<input type="checkbox" class="select-check" data-action="toggleSelect" data-project-id="${safeId}"${isSelected ? ' checked' : ''} aria-label="Select ${safeName}" />` +
-    renderProjectIconBoxHtml(item, state.config.defaultIcon, 18) +
-    `<div class="card-title-group">` +
-    `<span class="card-name" title="${safeName}">${safeName}</span>` +
-    noteHtml +
+    `<div class="recent-body">` +
+    `<div class="recent-line-top">` +
+    `<div class="recent-head-left">` +
+    renderProjectIconBoxHtml(item, state.config.defaultIcon, 14) +
+    `<span class="card-name" title="${escapeHtml(titleTooltip)}">${safeName}</span>` +
     `</div>` +
-    `</div>` +
-    `<div class="recent-col-path">${pathHtml}${badgesHtml}</div>` +
+    `<div class="recent-top-right">` +
+    badgesHtml +
     `<div class="recent-col-stats">${openCountHtml}${lastOpenedHtml}</div>` +
+    `</div>` +
+    `</div>` +
+    `<div class="recent-line-bottom">` +
+    pathHtml +
     `<div class="recent-col-actions">${renderQuickActionsHtml(item, state.openMode)}</div>` +
+    `</div>` +
+    `</div>` +
     `</div>`
   );
 }
@@ -329,64 +338,32 @@ function renderFilterPillsHtml(state: RenderState): string {
   return pills.join('');
 }
 
-function renderStatStripHtml(state: RenderState): string {
-  const pinnedCount = state.items.filter((item) => item.pinned).length;
-  const totalOpens = state.items.reduce((sum, item) => sum + item.openCount, 0);
-  const modeLabel = state.openMode === 'newWindow' ? 'New Window' : 'Current';
+function renderFilterBarHtml(state: RenderState): string {
+  const tags = collectFilterTags(state.items, state.config.badges);
+  const pillsHtml = renderFilterPillsHtml(state);
+  const expanded = Boolean(state.tagsExpanded);
+  const rowClass = expanded ? 'pills-row is-expanded' : 'pills-row';
+  const toggleBtnHtml =
+    tags.length > 4
+      ? `<button type="button" class="pill-toggle" data-action="toggleTagsExpanded" aria-expanded="${expanded ? 'true' : 'false'}"><span>${expanded ? 'Less' : 'More'}</span>${renderIconSvg('chevron-down', 13)}</button>`
+      : '';
 
   return (
-    `<div class="stat-cell"><span class="stat-value tabular">${state.items.length}</span><span class="stat-label"><span class="pill-dot dot-client" aria-hidden="true"></span>Projects</span></div>` +
-    `<div class="stat-cell"><span class="stat-value tabular">${pinnedCount}</span><span class="stat-label"><span class="pill-dot dot-amber" aria-hidden="true"></span>Pinned</span></div>` +
-    `<div class="stat-cell"><span class="stat-value tabular">${totalOpens}</span><span class="stat-label"><span class="pill-dot dot-active" aria-hidden="true"></span>Total Opens</span></div>` +
-    `<div class="stat-cell"><span class="stat-value stat-value-mode">${modeLabel}</span><span class="stat-label"><span class="pill-dot dot-ember" aria-hidden="true"></span>Open Mode</span></div>`
+    `<div class="${rowClass}" role="group" aria-label="Filter by tag">${pillsHtml}</div>` +
+    toggleBtnHtml
   );
 }
 
-function pickSpotlightItem(items: readonly ProjectViewItem[]): ProjectViewItem | null {
-  if (items.length === 0) {
-    return null;
-  }
-  let best = items[0];
-  for (const item of items) {
-    if (item.lastOpenedAt > best.lastOpenedAt) {
-      best = item;
-    }
-  }
-  return best;
-}
+function renderDeckStatsHtml(state: RenderState): string {
+  const pinnedCount = state.items.filter((item) => item.pinned).length;
+  const totalOpens = state.items.reduce((sum, item) => sum + item.openCount, 0);
 
-function renderSpotlightHtml(state: RenderState): string {
-  const spotlight = pickSpotlightItem(state.items);
-  if (!spotlight) {
-    return (
-      `<div class="spotlight-head">` +
-      `<span class="spotlight-kicker">${renderIconSvg('zap', 15)}<span>Quick Start</span></span>` +
-      `</div>` +
-      `<div class="spotlight-body">` +
-      `<div class="spotlight-meta">` +
-      `<span class="spotlight-name">Add your first workspace</span>` +
-      `<span class="spotlight-path">Drop a folder above or browse from disk</span>` +
-      `</div>` +
-      `<button type="button" class="btn-porcelain" data-action="addFolders">Select Folders...</button>` +
-      `</div>`
-    );
-  }
-
-  const safeId = escapeHtml(spotlight.id);
-  const safeName = escapeHtml(spotlight.displayName);
-  const safePath = escapeHtml(spotlight.path);
   return (
-    `<div class="spotlight-head">` +
-    `<span class="spotlight-kicker">${renderIconSvg('zap', 15)}<span>Quick Resume</span></span>` +
-    `<span class="stats-meta tabular">${escapeHtml(spotlight.lastOpenedLabel)}</span>` +
-    `</div>` +
-    `<div class="spotlight-body">` +
-    `<div class="spotlight-meta">` +
-    `<span class="spotlight-name" title="${safeName}">${safeName}</span>` +
-    `<span class="spotlight-path" title="${safePath}">${safePath}</span>` +
-    `</div>` +
-    `<button type="button" class="btn-porcelain" data-action="openProject" data-project-id="${safeId}">Open Now</button>` +
-    `</div>`
+    `<span class="deck-stat-item tabular"><span class="pill-dot dot-client" aria-hidden="true"></span><strong>${state.items.length}</strong> Projects</span>` +
+    `<span class="deck-stat-sep" aria-hidden="true">&middot;</span>` +
+    `<span class="deck-stat-item tabular"><span class="pill-dot dot-amber" aria-hidden="true"></span><strong>${pinnedCount}</strong> Pinned</span>` +
+    `<span class="deck-stat-sep" aria-hidden="true">&middot;</span>` +
+    `<span class="deck-stat-item tabular"><span class="pill-dot dot-active" aria-hidden="true"></span><strong>${totalOpens}</strong> Opens</span>`
   );
 }
 
@@ -453,12 +430,12 @@ function renderResultsHtml(state: RenderState): string {
   const recentSectionHtml =
     recentItems.length > 0
       ? `<section class="recent-panel" aria-label="Recent and frequent projects">` +
+        `<div class="recent-panel-head">` +
         `<div class="section-title-wrap">` +
         `<h2 class="section-title">Recent &amp; Frequent</h2>` +
-        `<span class="section-hint">Auto-sorted (${escapeHtml(state.config.defaults.autoSort.replace('_', ' & '))})</span>` +
+        `<span class="section-count tabular">${recentItems.length}</span>` +
         `</div>` +
-        `<div class="recent-columns" aria-hidden="true">` +
-        `<span>Project</span><span>Path &amp; Tags</span><span>Activity</span><span class="recent-col-head-actions">Actions</span>` +
+        `<span class="section-hint">Auto-sorted (${escapeHtml(state.config.defaults.autoSort.replace('_', ' & '))})</span>` +
         `</div>` +
         `<div class="recent-list" role="list">${recentItems.map((item) => renderRecentRowHtml(item, state)).join('')}</div>` +
         `</section>`
@@ -511,10 +488,10 @@ export function buildMetaUpdateMessage(input: {
 
 export function renderAppHtml(state: RenderState): string {
   const { banner, cardFields } = state.config;
+  const activeTab: DeckTab = state.deckTab ?? 'search';
   const heroStyleClass = `hero-card hero-style-${banner.style}`;
   const heroHeaderHtml = banner.enabled
     ? `<div class="hero-header" data-region="hero-header">` +
-      `<div class="hero-kicker">${renderIconSvg(banner.icon || 'layers', 15)}<span>Workspace Command Deck</span></div>` +
       `<div><h2 class="hero-heading">${escapeHtml(banner.title)}</h2><p class="hero-sub">${escapeHtml(banner.subtitle)}</p></div>` +
       `</div>`
     : `<div class="hero-header" data-region="hero-header"></div>`;
@@ -522,6 +499,24 @@ export function renderAppHtml(state: RenderState): string {
     ? `<div class="kbd-hints" aria-hidden="true"><span class="kbd">Enter</span><span class="kbd">Ctrl+Enter</span></div>`
     : '';
   const kbdHintsSlotHtml = `<span class="kbd-hints-slot" data-region="kbd-hints">${kbdHintsHtml}</span>`;
+
+  const deckBodyHtml =
+    activeTab === 'import'
+      ? `<div class="import-tab-head">` +
+        `<div class="import-tab-title">${renderIconSvg('upload', 16)}<span>Multi-Project Import</span></div>` +
+        `<span class="kbd">.code-workspace</span>` +
+        `</div>` +
+        `<div class="dropzone" id="dropzone" data-drop-zone="os">` +
+        `<div class="dropzone-copy"><span class="dropzone-title">Drop folders or .code-workspace files here</span><span class="dropzone-sub">Adds directly to your tracked list without scanning your disk</span></div>` +
+        `<button type="button" class="btn-porcelain" data-action="addFolders">Browse...</button>` +
+        `</div>`
+      : heroHeaderHtml +
+        `<div class="search-wrap">` +
+        renderIconSvg('search', 16) +
+        `<input id="searchInput" type="search" value="${escapeHtml(state.query)}" placeholder="Filter by name, path, tag, or note..." autocomplete="off" aria-label="Filter projects" />` +
+        kbdHintsSlotHtml +
+        `</div>` +
+        `<div class="pills-bar" data-region="pills">${renderFilterBarHtml(state)}</div>`;
 
   return (
     `<div class="workbench">` +
@@ -542,31 +537,21 @@ export function renderAppHtml(state: RenderState): string {
     `</div>` +
     `</header>` +
     `<div class="banners-stack" data-region="banners">${renderBannersHtml(state)}</div>` +
-    `<section class="bento-top" aria-label="Workspace search and quick launch">` +
+    `<section class="bento-top" aria-label="Workspace Command Deck">` +
     `<div class="${heroStyleClass}">` +
     `<div class="hero-inner">` +
-    heroHeaderHtml +
-    `<div class="search-wrap">` +
-    renderIconSvg('search', 16) +
-    `<input id="searchInput" type="search" value="${escapeHtml(state.query)}" placeholder="Filter by name, path, tag, or note..." autocomplete="off" aria-label="Filter projects" />` +
-    kbdHintsSlotHtml +
+    `<div class="deck-top">` +
+    `<div class="deck-top-left">` +
+    `<div class="hero-kicker">${renderIconSvg(banner.icon || 'layers', 15)}<span>Workspace Command Deck</span></div>` +
+    `<div class="deck-stats-chip" data-region="stats" aria-label="Workspace summary">${renderDeckStatsHtml(state)}</div>` +
     `</div>` +
-    `<div class="pills-row" data-region="pills" role="group" aria-label="Filter by tag">${renderFilterPillsHtml(state)}</div>` +
-    `</div>` +
-    `<div class="stat-strip" data-region="stats" aria-label="Workspace summary">${renderStatStripHtml(state)}</div>` +
-    `</div>` +
-    `<div class="bento-right">` +
-    `<div class="widget-card">` +
-    `<div class="spotlight-head">` +
-    `<span class="spotlight-kicker">${renderIconSvg('upload', 15)}<span>Multi-Project Import</span></span>` +
-    `<span class="kbd">.code-workspace</span>` +
-    `</div>` +
-    `<div class="dropzone" id="dropzone" data-drop-zone="os">` +
-    `<div class="dropzone-copy"><span class="dropzone-title">Drop folders here</span><span class="dropzone-sub">Adds to list without disk scan</span></div>` +
-    `<button type="button" class="btn-ghost" data-action="addFolders">Browse...</button>` +
+    `<div class="segmented" role="tablist" data-region="deck-tabs" aria-label="Command Deck view">` +
+    `<button type="button" role="tab" class="seg-btn" data-action="setDeckTab" data-deck-tab="search" aria-selected="${activeTab === 'search' ? 'true' : 'false'}" aria-pressed="${activeTab === 'search' ? 'true' : 'false'}">Search &amp; Filter</button>` +
+    `<button type="button" role="tab" class="seg-btn" data-action="setDeckTab" data-deck-tab="import" aria-selected="${activeTab === 'import' ? 'true' : 'false'}" aria-pressed="${activeTab === 'import' ? 'true' : 'false'}">Import Projects</button>` +
     `</div>` +
     `</div>` +
-    `<div class="widget-card" data-region="spotlight">${renderSpotlightHtml(state)}</div>` +
+    `<div class="deck-body" data-region="deck-body">${deckBodyHtml}</div>` +
+    `</div>` +
     `</div>` +
     `</section>` +
     `<div class="main-results" data-region="results">${renderResultsHtml(state)}</div>` +

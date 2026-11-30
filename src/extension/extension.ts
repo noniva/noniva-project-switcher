@@ -53,7 +53,9 @@ async function showQuickOpenPicker(
     const metaParts = [
       item.tags.join(', '),
       item.lastOpenedLabel,
-      `${item.openCount} ${item.openCount === 1 ? 'open' : 'opens'}`
+      config.cardFields.showOpenCount
+        ? `${item.openCount} ${item.openCount === 1 ? 'open' : 'opens'}`
+        : ''
     ].filter((part) => part.length > 0);
 
     return {
