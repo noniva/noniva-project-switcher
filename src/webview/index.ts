@@ -11,14 +11,21 @@ import { filterProjects } from '../core/ordering';
 import { ICON_NAMES, escapeHtml, renderIconSvg } from './icons';
 import {
   DeckTab,
+  PinnedViewMode,
   RenderState,
   buildMetaUpdateMessage,
   renderAppHtml,
   toggleBadgeTag
 } from './render';
 
+interface WebviewUiState {
+  pinnedViewMode?: PinnedViewMode;
+}
+
 interface VsCodeApi {
   postMessage(message: WebviewToHostMessage): void;
+  getState?: () => WebviewUiState | undefined;
+  setState?: (state: WebviewUiState) => void;
 }
 
 declare function acquireVsCodeApi(): VsCodeApi;
@@ -78,11 +85,17 @@ const DEFAULT_SHELL_CONFIG: SwitcherConfig = {
 
 const vscode = acquireVsCodeApi();
 
+function loadSavedPinnedViewMode(): PinnedViewMode {
+  const saved = vscode.getState?.()?.pinnedViewMode;
+  return saved === 'mini' || saved === 'list' ? saved : 'full';
+}
+
 const state: RenderState = {
   items: [],
   config: DEFAULT_SHELL_CONFIG,
   openMode: 'current',
   deckTab: 'search',
+  pinnedViewMode: loadSavedPinnedViewMode(),
   tagsExpanded: false,
   query: '',
   activeTag: null,
@@ -510,6 +523,18 @@ function handleActionClick(target: HTMLElement, event: MouseEvent): void {
       }
       break;
     }
+    case 'setPinnedView': {
+      const nextView = target.getAttribute('data-view');
+      if (
+        (nextView === 'full' || nextView === 'mini' || nextView === 'list') &&
+        nextView !== state.pinnedViewMode
+      ) {
+        state.pinnedViewMode = nextView;
+        vscode.setState?.({ ...(vscode.getState?.() ?? {}), pinnedViewMode: nextView });
+        render(false);
+      }
+      break;
+    }
     case 'filterTag': {
       const rawTag = target.getAttribute('data-tag') ?? '';
       const nextTag = rawTag.trim() || null;
@@ -910,6 +935,25 @@ document.addEventListener('dragleave', (event) => {
   }
 });
 
+function resolveInternalDropTarget(event: DragEvent): {
+  reorderCard: HTMLElement | null;
+  isHorizontalCard: boolean;
+  pinnedTarget: HTMLElement | null;
+} {
+  const targetEl = event.target instanceof Element ? event.target : null;
+  const pinnedCard = targetEl?.closest<HTMLElement>('.project-card[data-pinned="true"]') ?? null;
+  const listRow = targetEl?.closest<HTMLElement>('.recent-row[data-project-id]') ?? null;
+  const pinnedTarget =
+    targetEl?.closest<HTMLElement>(
+      '#pinnedDropTarget, .pinned-grid, .pinned-list-panel, [data-drop-zone="pinned-empty"]'
+    ) ?? null;
+  return {
+    reorderCard: pinnedCard ?? listRow,
+    isHorizontalCard: Boolean(pinnedCard),
+    pinnedTarget
+  };
+}
+
 document.addEventListener('dragover', (event) => {
   if (isOsFileDrag(event.dataTransfer)) {
     event.preventDefault();
@@ -923,12 +967,7 @@ document.addEventListener('dragover', (event) => {
     return;
   }
 
-  const targetEl = event.target instanceof Element ? event.target : null;
-  const pinnedCard = targetEl?.closest<HTMLElement>('.project-card[data-pinned="true"]');
-  const recentRow = targetEl?.closest<HTMLElement>('.recent-row[data-pinned="false"]');
-  const pinnedTarget = targetEl?.closest<HTMLElement>(
-    '#pinnedDropTarget, .pinned-grid, [data-drop-zone="pinned-empty"]'
-  );
+  const { reorderCard, isHorizontalCard, pinnedTarget } = resolveInternalDropTarget(event);
 
   for (const el of Array.from(
     appRoot?.querySelectorAll('.drop-before, .drop-after, .is-pin-target') ?? []
@@ -936,13 +975,12 @@ document.addEventListener('dragover', (event) => {
     el.classList.remove('drop-before', 'drop-after', 'is-pin-target');
   }
 
-  const reorderCard = pinnedCard ?? recentRow;
   if (reorderCard) {
     const targetId = reorderCard.getAttribute('data-project-id');
     if (targetId && !internalDragIds.includes(targetId)) {
       event.preventDefault();
       const rect = reorderCard.getBoundingClientRect();
-      const isBefore = pinnedCard
+      const isBefore = isHorizontalCard
         ? event.clientX < rect.left + rect.width / 2
         : event.clientY < rect.top + rect.height / 2;
       reorderCard.classList.add(isBefore ? 'drop-before' : 'drop-after');
@@ -976,20 +1014,14 @@ document.addEventListener('drop', (event) => {
   }
 
   const draggedIds = internalDragIds;
-  const targetEl = event.target instanceof Element ? event.target : null;
-  const pinnedCard = targetEl?.closest<HTMLElement>('.project-card[data-pinned="true"]');
-  const recentRow = targetEl?.closest<HTMLElement>('.recent-row[data-pinned="false"]');
-  const pinnedTarget = targetEl?.closest<HTMLElement>(
-    '#pinnedDropTarget, .pinned-grid, [data-drop-zone="pinned-empty"]'
-  );
+  const { reorderCard, isHorizontalCard, pinnedTarget } = resolveInternalDropTarget(event);
 
-  const reorderCard = pinnedCard ?? recentRow;
   if (reorderCard) {
     event.preventDefault();
     const targetId = reorderCard.getAttribute('data-project-id');
     if (targetId && !draggedIds.includes(targetId)) {
       const rect = reorderCard.getBoundingClientRect();
-      const isBefore = pinnedCard
+      const isBefore = isHorizontalCard
         ? event.clientX < rect.left + rect.width / 2
         : event.clientY < rect.top + rect.height / 2;
       const position = isBefore ? 'before' : 'after';

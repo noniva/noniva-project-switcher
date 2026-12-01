@@ -228,10 +228,12 @@ body.vscode-high-contrast-light .workbench::before {
 }
 
 .seg-btn:hover { color: var(--ink); }
+.seg-btn:active { transform: scale(0.97); }
 
 .seg-btn[aria-pressed="true"] {
   background: var(--surface-hover);
   color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 
 .btn-porcelain {
@@ -712,6 +714,7 @@ body.vscode-high-contrast-light .dropzone {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
   padding: 2px 4px;
   border-radius: var(--r-row);
   transition: background var(--dur) var(--ease-out);
@@ -750,11 +753,23 @@ body.vscode-high-contrast-light .dropzone {
   margin-top: 10px;
 }
 
-.pinned-grid.is-pin-target {
+.pinned-grid.is-mini {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+.pinned-grid.is-pin-target,
+.pinned-list-panel.is-pin-target {
   outline: 1.5px dashed var(--ember);
   outline-offset: 4px;
   border-radius: var(--r-card);
   background: var(--ember-soft);
+}
+
+.pinned-list-panel {
+  margin-top: 10px;
+  border-radius: var(--r-card);
+  overflow: hidden;
 }
 
 .pinned-drop-placeholder {
@@ -814,6 +829,111 @@ body.vscode-high-contrast-light .project-card::before {
 .project-card:hover {
   background: var(--surface-hover);
   border-color: var(--border-strong);
+}
+
+.project-card.is-mini {
+  padding: 10px 10px 8px;
+  gap: 8px;
+  border-radius: var(--r-card);
+  height: 100%;
+}
+
+.project-card.is-mini .card-top {
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+}
+
+.project-card.is-mini .card-identity {
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.project-card.is-mini .card-title-group {
+  width: 100%;
+  flex: none;
+  align-items: center;
+  padding-inline: 2px;
+}
+
+.project-card.is-mini .grip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  opacity: 0.55;
+  transition: opacity var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+
+.project-card.is-mini:hover .grip,
+.project-card.is-mini:focus-within .grip {
+  opacity: 1;
+}
+
+.project-card.is-mini .proj-icon-box {
+  width: 69px;
+  height: 69px;
+  margin: 4px auto 0;
+  border-radius: var(--r-card);
+}
+
+.project-card.is-mini .card-name {
+  width: 100%;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.project-card.is-mini .select-check {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  opacity: 0.65;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+.project-card.is-mini:hover .select-check,
+.project-card.is-mini:focus-within .select-check,
+.project-card.is-mini .select-check:checked {
+  opacity: 1;
+}
+
+.project-card.is-mini .card-footer {
+  margin-top: auto;
+  padding-top: 4px;
+  border-top: none;
+  justify-content: center;
+}
+
+.project-card.is-mini .quick-actions {
+  gap: 2px;
+  opacity: 0.72;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+.project-card.is-mini:hover .quick-actions,
+.project-card.is-mini:focus-within .quick-actions {
+  opacity: 1;
+}
+
+.project-card.is-mini .icon-btn {
+  width: 20px;
+  height: 20px;
+}
+
+.project-card.is-mini .icon-btn .icon {
+  width: 12px;
+  height: 12px;
 }
 
 .project-card:hover::before { opacity: 1; }
@@ -1550,6 +1670,9 @@ body.vscode-high-contrast-light .panel-drop-overlay {
 @media (max-width: 720px) {
   .workbench {
     padding: 12px;
+  }
+  .pinned-grid.is-mini {
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
   }
 }
 

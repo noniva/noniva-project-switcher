@@ -2,6 +2,14 @@
 
 All notable changes to **Noniva Project Switcher** (`tongchai.noniva-project-switcher`) will be documented in this file.
 
+## [0.1.6] - 2026-12-01
+
+### Added
+- Added a **Full / Mini / List** view switcher for **Pinned & Manual Order** projects, persisting the active view in webview state and supporting drag-and-drop reordering across all three modes:
+  - **Full Card**: Complete project card with icon, path, note, tags, stats, and quick actions.
+  - **Mini Card**: Centered launcher tile featuring a large `69x69` icon, bold centered project name, and compact quick actions with tags/path/stats hidden.
+  - **List**: Compact divided row view reusing the Recent & Frequent row layout.
+
 ## [0.1.5] - 2026-12-01
 
 ### Added

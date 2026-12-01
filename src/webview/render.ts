@@ -12,12 +12,14 @@ import { escapeHtml, renderIconSvg } from './icons';
 export { escapeHtml };
 
 export type DeckTab = 'search' | 'import';
+export type PinnedViewMode = 'full' | 'mini' | 'list';
 
 export interface RenderState {
   items: readonly ProjectViewItem[];
   config: SwitcherConfig;
   openMode: OpenMode;
   deckTab?: DeckTab;
+  pinnedViewMode?: PinnedViewMode;
   tagsExpanded?: boolean;
   query: string;
   activeTag: string | null;
@@ -170,7 +172,12 @@ function renderStatsText(item: ProjectViewItem, config: SwitcherConfig): string 
   return parts.join(' &middot; ');
 }
 
-function renderPinnedCardHtml(item: ProjectViewItem, state: RenderState): string {
+function renderPinnedCardHtml(
+  item: ProjectViewItem,
+  state: RenderState,
+  mode: 'full' | 'mini' = 'full'
+): string {
+  const isMini = mode === 'mini';
   const safeId = escapeHtml(item.id);
   const safeName = escapeHtml(item.displayName);
   const safePath = escapeHtml(item.path);
@@ -179,28 +186,31 @@ function renderPinnedCardHtml(item: ProjectViewItem, state: RenderState): string
   const accent = safeColor(item.color || item.badges[0]?.color, 'var(--ember)');
   const classes = [
     'project-card',
+    isMini ? 'is-mini' : '',
     isSelected ? 'is-selected' : '',
     isFocused ? 'is-kbd-focus' : ''
   ]
     .filter(Boolean)
     .join(' ');
 
-  const pathHtml = state.config.cardFields.showPath
-    ? `<span class="card-path" title="${safePath}">${safePath}</span>`
-    : '';
+  const pathHtml =
+    !isMini && state.config.cardFields.showPath
+      ? `<span class="card-path" title="${safePath}">${safePath}</span>`
+      : '';
   const noteHtml =
-    state.config.cardFields.showNote && item.note
+    !isMini && state.config.cardFields.showNote && item.note
       ? `<p class="card-note" title="${escapeHtml(item.note)}">${escapeHtml(item.note)}</p>`
       : '';
-  const badgesHtml = renderBadgesHtml(item, state.config.cardFields.showTags);
-  const statsHtml = renderStatsText(item, state.config);
+  const badgesHtml = isMini ? '' : renderBadgesHtml(item, state.config.cardFields.showTags);
+  const statsHtml = isMini ? '' : renderStatsText(item, state.config);
+  const footerStatsHtml = statsHtml ? `<span class="stats-meta tabular">${statsHtml}</span>` : '';
 
   return (
     `<article class="${classes}" style="--card-accent: ${accent}" data-project-id="${safeId}" data-pinned="true" draggable="true" tabindex="0">` +
     `<div class="card-top">` +
     `<div class="card-identity">` +
     `<span class="grip" aria-hidden="true">${renderIconSvg('grip-vertical', 14)}</span>` +
-    renderProjectIconBoxHtml(item, state.config.defaultIcon, 20) +
+    renderProjectIconBoxHtml(item, state.config.defaultIcon, isMini ? 42 : 20) +
     `<div class="card-title-group">` +
     `<span class="card-name" title="${safeName}">${safeName}</span>` +
     pathHtml +
@@ -211,7 +221,7 @@ function renderPinnedCardHtml(item: ProjectViewItem, state: RenderState): string
     noteHtml +
     badgesHtml +
     `<div class="card-footer">` +
-    `<span class="stats-meta tabular">${statsHtml}</span>` +
+    footerStatsHtml +
     renderQuickActionsHtml(item, state.openMode) +
     `</div>` +
     `</article>`
@@ -247,7 +257,7 @@ function renderRecentRowHtml(item: ProjectViewItem, state: RenderState): string 
       : '';
 
   return (
-    `<div class="${classes}" style="--card-accent: ${accent}" data-project-id="${safeId}" data-pinned="false" draggable="true" tabindex="0" role="listitem">` +
+    `<div class="${classes}" style="--card-accent: ${accent}" data-project-id="${safeId}" data-pinned="${item.pinned ? 'true' : 'false'}" draggable="true" tabindex="0" role="listitem">` +
     `<span class="grip" aria-hidden="true">${renderIconSvg('grip-vertical', 14)}</span>` +
     `<input type="checkbox" class="select-check" data-action="toggleSelect" data-project-id="${safeId}"${isSelected ? ' checked' : ''} aria-label="Select ${safeName}" />` +
     `<div class="recent-body">` +
@@ -412,10 +422,20 @@ function renderResultsHtml(state: RenderState): string {
     );
   }
 
+  const pinnedViewMode: PinnedViewMode = state.pinnedViewMode ?? 'full';
   const pinnedBodyHtml =
-    pinnedItems.length > 0
-      ? `<div class="pinned-grid">${pinnedItems.map((item) => renderPinnedCardHtml(item, state)).join('')}</div>`
-      : `<div class="pinned-drop-placeholder" data-drop-zone="pinned-empty">Drag a recent row here or click Pin to keep workspaces at the top.</div>`;
+    pinnedItems.length === 0
+      ? `<div class="pinned-drop-placeholder" data-drop-zone="pinned-empty">Drag a recent row here or click Pin to keep workspaces at the top.</div>`
+      : pinnedViewMode === 'list'
+        ? `<div class="recent-panel pinned-list-panel"><div class="recent-list" role="list">${pinnedItems.map((item) => renderRecentRowHtml(item, state)).join('')}</div></div>`
+        : `<div class="pinned-grid${pinnedViewMode === 'mini' ? ' is-mini' : ''}">${pinnedItems.map((item) => renderPinnedCardHtml(item, state, pinnedViewMode)).join('')}</div>`;
+
+  const pinnedViewSwitcherHtml =
+    `<div class="segmented" role="group" aria-label="Pinned projects view">` +
+    `<button type="button" class="seg-btn" data-action="setPinnedView" data-view="full" title="Full Card" aria-pressed="${pinnedViewMode === 'full' ? 'true' : 'false'}">Full</button>` +
+    `<button type="button" class="seg-btn" data-action="setPinnedView" data-view="mini" title="Mini Card" aria-pressed="${pinnedViewMode === 'mini' ? 'true' : 'false'}">Mini</button>` +
+    `<button type="button" class="seg-btn" data-action="setPinnedView" data-view="list" title="List" aria-pressed="${pinnedViewMode === 'list' ? 'true' : 'false'}">List</button>` +
+    `</div>`;
 
   const pinnedSectionHtml =
     `<section aria-label="Pinned and manual order projects">` +
@@ -424,6 +444,7 @@ function renderResultsHtml(state: RenderState): string {
     `<h2 class="section-title">Pinned &amp; Manual Order</h2>` +
     `<span class="section-hint">Drag cards to reorder &mdash; or drop a recent row here to pin</span>` +
     `</div>` +
+    pinnedViewSwitcherHtml +
     `</div>` +
     pinnedBodyHtml +
     `</section>`;

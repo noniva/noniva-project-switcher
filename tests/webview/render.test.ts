@@ -449,3 +449,40 @@ test('renderAppHtml renders compact inline deck-stats-chip without stat-strip', 
   assert.ok(html.includes('<strong>1</strong> Pinned'));
   assert.ok(html.includes('<strong>6</strong> Opens'));
 });
+
+test('renderAppHtml switches pinned projects between full card, mini card, and list views', () => {
+  const pinnedItem = makeItem({
+    id: 'p1',
+    name: 'Alpha',
+    path: '/work/alpha',
+    note: 'Core workspace',
+    tags: ['Active'],
+    pinned: true,
+    openCount: 5,
+    lastOpenedLabel: '2m ago'
+  });
+
+  const fullHtml = renderAppHtml(makeState({ items: [pinnedItem] }));
+  assert.ok(fullHtml.includes('class="pinned-grid"'));
+  assert.ok(fullHtml.includes('class="project-card"'));
+  assert.ok(fullHtml.includes('/work/alpha'));
+  assert.ok(fullHtml.includes('Core workspace'));
+  assert.ok(fullHtml.includes('class="badges-wrap"'));
+  assert.ok(fullHtml.includes('data-action="setPinnedView" data-view="full" title="Full Card" aria-pressed="true"'));
+
+  const miniHtml = renderAppHtml(makeState({ items: [pinnedItem], pinnedViewMode: 'mini' }));
+  assert.ok(miniHtml.includes('class="pinned-grid is-mini"'));
+  assert.ok(miniHtml.includes('class="project-card is-mini"'));
+  assert.equal(miniHtml.includes('class="card-path"'), false);
+  assert.equal(miniHtml.includes('class="card-note"'), false);
+  assert.equal(miniHtml.includes('class="badges-wrap"'), false);
+  assert.equal(miniHtml.includes('class="stats-meta'), false);
+  assert.ok(miniHtml.includes('data-action="setPinnedView" data-view="mini" title="Mini Card" aria-pressed="true"'));
+
+  const listHtml = renderAppHtml(makeState({ items: [pinnedItem], pinnedViewMode: 'list' }));
+  assert.ok(listHtml.includes('class="recent-panel pinned-list-panel"'));
+  assert.ok(listHtml.includes('class="recent-row"'));
+  assert.ok(listHtml.includes('data-project-id="p1" data-pinned="true"'));
+  assert.ok(listHtml.includes('/work/alpha'));
+  assert.ok(listHtml.includes('data-action="setPinnedView" data-view="list" title="List" aria-pressed="true"'));
+});
