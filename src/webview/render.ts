@@ -1,4 +1,5 @@
 import {
+  type ActiveProjectInfo,
   type BadgeDefinition,
   type OpenMode,
   type ProjectViewItem,
@@ -28,6 +29,7 @@ export interface RenderState {
   configError: string | null;
   dropNotice: string | null;
   missingNotice: { id: string; path: string } | null;
+  activeProjects?: readonly ActiveProjectInfo[];
   brandIconUri?: string;
 }
 
@@ -172,6 +174,17 @@ function renderStatsText(item: ProjectViewItem, config: SwitcherConfig): string 
   return parts.join(' &middot; ');
 }
 
+function isActiveProject(itemId: string, activeProjects: readonly ActiveProjectInfo[] | undefined): boolean {
+  return Boolean(activeProjects?.some((project) => project.id === itemId));
+}
+
+function renderCurrentPillHtml(isCurrent: boolean): string {
+  if (!isCurrent) {
+    return '';
+  }
+  return `<span class="current-pill" title="Currently open in this window"><span class="pill-dot dot-active" aria-hidden="true"></span><span>Open</span></span>`;
+}
+
 function renderPinnedCardHtml(
   item: ProjectViewItem,
   state: RenderState,
@@ -183,10 +196,12 @@ function renderPinnedCardHtml(
   const safePath = escapeHtml(item.path);
   const isSelected = state.selectedIds.has(item.id);
   const isFocused = state.focusedId === item.id;
+  const isCurrent = isActiveProject(item.id, state.activeProjects);
   const accent = safeColor(item.color || item.badges[0]?.color, 'var(--ember)');
   const classes = [
     'project-card',
     isMini ? 'is-mini' : '',
+    isCurrent ? 'is-current' : '',
     isSelected ? 'is-selected' : '',
     isFocused ? 'is-kbd-focus' : ''
   ]
@@ -212,7 +227,7 @@ function renderPinnedCardHtml(
     `<span class="grip" aria-hidden="true">${renderIconSvg('grip-vertical', 14)}</span>` +
     renderProjectIconBoxHtml(item, state.config.defaultIcon, isMini ? 42 : 20) +
     `<div class="card-title-group">` +
-    `<span class="card-name" title="${safeName}">${safeName}</span>` +
+    `<div class="card-name-row"><span class="card-name" title="${safeName}">${safeName}</span>${renderCurrentPillHtml(isCurrent)}</div>` +
     pathHtml +
     `</div>` +
     `</div>` +
@@ -234,9 +249,11 @@ function renderRecentRowHtml(item: ProjectViewItem, state: RenderState): string 
   const safePath = escapeHtml(item.path);
   const isSelected = state.selectedIds.has(item.id);
   const isFocused = state.focusedId === item.id;
+  const isCurrent = isActiveProject(item.id, state.activeProjects);
   const accent = safeColor(item.color || item.badges[0]?.color, 'var(--ember)');
   const classes = [
     'recent-row',
+    isCurrent ? 'is-current' : '',
     isSelected ? 'is-selected' : '',
     isFocused ? 'is-kbd-focus' : ''
   ]
@@ -265,6 +282,7 @@ function renderRecentRowHtml(item: ProjectViewItem, state: RenderState): string 
     `<div class="recent-head-left">` +
     renderProjectIconBoxHtml(item, state.config.defaultIcon, 14) +
     `<span class="card-name" title="${escapeHtml(titleTooltip)}">${safeName}</span>` +
+    renderCurrentPillHtml(isCurrent) +
     `</div>` +
     `<div class="recent-top-right">` +
     badgesHtml +
@@ -512,9 +530,16 @@ export function renderAppHtml(state: RenderState): string {
   const { banner, cardFields } = state.config;
   const activeTab: DeckTab = state.deckTab ?? 'search';
   const heroStyleClass = `hero-card hero-style-${banner.style}`;
+  const activeProjects = state.activeProjects ?? [];
+  const heroHeadingHtml =
+    activeProjects.length > 0
+      ? `<h2 class="hero-heading" title="${escapeHtml(activeProjects.map((p) => `${p.name} (${p.path})`).join('\n'))}">` +
+        `<span class="hero-heading-live"><span class="pill-dot dot-active" aria-hidden="true"></span>` +
+        `<span>${escapeHtml(activeProjects.map((p) => p.name).join(', '))}</span></span></h2>`
+      : `<h2 class="hero-heading">${escapeHtml(banner.title)}</h2>`;
   const heroHeaderHtml = banner.enabled
     ? `<div class="hero-header" data-region="hero-header">` +
-      `<div><h2 class="hero-heading">${escapeHtml(banner.title)}</h2><p class="hero-sub">${escapeHtml(banner.subtitle)}</p></div>` +
+      `<div>${heroHeadingHtml}<p class="hero-sub">${escapeHtml(banner.subtitle)}</p></div>` +
       `</div>`
     : `<div class="hero-header" data-region="hero-header"></div>`;
   const kbdHintsHtml = cardFields.showOpenModeHint

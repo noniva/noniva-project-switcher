@@ -2,7 +2,7 @@
   "name": "noniva-project-switcher",
   "displayName": "Noniva Project Switcher",
   "description": "Warm-dark matte bento dashboard for instant VS Code workspace switching.",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "license": "MIT",
   "publisher": "tongchai",
   "repository": {

@@ -104,6 +104,7 @@ const state: RenderState = {
   configError: null,
   dropNotice: null,
   missingNotice: null,
+  activeProjects: [],
   brandIconUri: document.getElementById('app')?.getAttribute('data-brand-icon') ?? undefined
 };
 
@@ -1060,6 +1061,7 @@ window.addEventListener('message', (event: MessageEvent<HostToWebviewMessage>) =
       state.config = msg.config;
       state.openMode = msg.openMode;
       state.configError = msg.configError;
+      state.activeProjects = msg.activeProjects ?? [];
       const validIds = new Set(msg.items.map((item) => item.id));
       state.selectedIds = new Set([...state.selectedIds].filter((id) => validIds.has(id)));
       if (state.focusedId && !validIds.has(state.focusedId)) {

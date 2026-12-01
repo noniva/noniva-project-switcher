@@ -3,6 +3,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import {
+  ActiveProjectInfo,
   HostToWebviewMessage,
   OpenMode,
   SwitcherConfig,
@@ -25,7 +26,7 @@ import {
   readLocalProjectMeta,
   resolveProjectRootDir
 } from './localMeta';
-import { parseDroppedUriList } from './uriHelpers';
+import { extractLocalWorkspaceTargets, parseDroppedUriList } from './uriHelpers';
 
 const STATE_WATCH_DEBOUNCE_MS = 120;
 
@@ -117,7 +118,16 @@ export class PanelManager implements vscode.Disposable {
       stateWatcher,
       stateWatcher.onDidChange(scheduleExternalStateSync),
       stateWatcher.onDidCreate(scheduleExternalStateSync),
-      stateWatcher.onDidDelete(scheduleExternalStateSync)
+      stateWatcher.onDidDelete(scheduleExternalStateSync),
+      vscode.workspace.onDidChangeWorkspaceFolders(() => {
+        if (this.panel && !this.disposed) {
+          void this.syncState().catch((err) => {
+            if (!this.disposed) {
+              reportAsyncError('Sync workspace folders', err, true);
+            }
+          });
+        }
+      })
     );
   }
 
@@ -261,12 +271,26 @@ export class PanelManager implements vscode.Disposable {
       const effectiveMode = state.hasExplicitOpenMode
         ? state.preferredOpenMode
         : this.lastValidConfig.defaults.openMode;
+      const itemsById = new Map(items.map((item) => [item.id, item]));
+      const activeProjects: ActiveProjectInfo[] = extractLocalWorkspaceTargets(
+        vscode.workspace.workspaceFile,
+        vscode.workspace.workspaceFolders
+      ).map((target) => {
+        const id = normalizePathKey(target.path);
+        const matched = itemsById.get(id);
+        return {
+          id,
+          name: matched?.displayName || target.name || deriveProjectName(target.path, target.kind),
+          path: target.path
+        };
+      });
       const syncMsg: HostToWebviewMessage = {
         type: 'stateSync',
         items,
         config: this.lastValidConfig,
         openMode: effectiveMode,
-        configError: this.configError
+        configError: this.configError,
+        activeProjects
       };
       await this.panel.webview.postMessage(syncMsg);
       if (extraMessage) {

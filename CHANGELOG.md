@@ -2,6 +2,12 @@
 
 All notable changes to **Noniva Project Switcher** (`tongchai.noniva-project-switcher`) will be documented in this file.
 
+## [0.1.7] - 2026-12-02
+
+### Added
+- Display the currently open project/workspace name in the **Workspace Command Deck** hero heading (with a live green status dot and full-path tooltip, falling back to `banner.title` when no folder is open), and update automatically when workspace folders change.
+- Added an inline **Open** status pill on matching **Pinned** cards and **Recent & Frequent** rows for the currently open project(s).
+
 ## [0.1.6] - 2026-12-01
 
 ### Added

@@ -416,6 +416,18 @@ body.vscode-high-contrast-light .hero-card::before {
   text-wrap: balance;
 }
 
+.hero-heading-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hero-heading-live .pill-dot {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+}
+
 .hero-sub {
   margin: 4px 0 0;
   font-size: 0.875rem;
@@ -1053,6 +1065,41 @@ body.vscode-high-contrast-light .proj-icon-box {
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.card-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.project-card.is-mini .card-name-row {
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.current-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: rgba(126, 212, 155, 0.12);
+  border: 1px solid rgba(126, 212, 155, 0.30);
+  color: var(--badge-active);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+}
+
+body.vscode-light .current-pill,
+body.vscode-high-contrast-light .current-pill {
+  background: rgba(21, 128, 61, 0.08);
+  border-color: rgba(21, 128, 61, 0.26);
 }
 
 .card-name {

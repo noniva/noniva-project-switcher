@@ -486,3 +486,38 @@ test('renderAppHtml switches pinned projects between full card, mini card, and l
   assert.ok(listHtml.includes('/work/alpha'));
   assert.ok(listHtml.includes('data-action="setPinnedView" data-view="list" title="List" aria-pressed="true"'));
 });
+
+test('renderAppHtml displays currently open project in hero heading and marks matching cards/rows', () => {
+  const pinnedItem = makeItem({ id: 'p1', name: 'Alpha', path: 'D:\\Work\\alpha', pinned: true });
+  const recentItem = makeItem({ id: 'p2', name: 'Beta', path: 'D:\\Work\\beta', pinned: false });
+
+  const emptyHtml = renderAppHtml(makeState({ items: [pinnedItem, recentItem], activeProjects: [] }));
+  assert.ok(emptyHtml.includes('<h2 class="hero-heading">Noniva Project Switcher</h2>'));
+  assert.equal(emptyHtml.includes('class="hero-heading-live"'), false);
+  assert.equal(emptyHtml.includes('class="current-pill"'), false);
+
+  const singleHtml = renderAppHtml(
+    makeState({
+      items: [pinnedItem, recentItem],
+      activeProjects: [{ id: 'p2', name: 'Beta <App>', path: 'D:\\Work\\beta' }]
+    })
+  );
+  assert.ok(singleHtml.includes('class="hero-heading-live"'));
+  assert.ok(singleHtml.includes('<span>Beta &lt;App&gt;</span>'));
+  assert.ok(singleHtml.includes('class="recent-row is-current"'));
+  assert.equal(singleHtml.includes('class="project-card is-current"'), false);
+  assert.ok(singleHtml.includes('class="current-pill"'));
+
+  const multiHtml = renderAppHtml(
+    makeState({
+      items: [pinnedItem, recentItem],
+      activeProjects: [
+        { id: 'p1', name: 'Alpha', path: 'D:\\Work\\alpha' },
+        { id: 'p2', name: 'Beta', path: 'D:\\Work\\beta' }
+      ]
+    })
+  );
+  assert.ok(multiHtml.includes('<span>Alpha, Beta</span>'));
+  assert.ok(multiHtml.includes('class="project-card is-current"'));
+  assert.ok(multiHtml.includes('class="recent-row is-current"'));
+});

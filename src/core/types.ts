@@ -134,6 +134,12 @@ export type WebviewToHostMessage =
   | { type: 'locateProject'; id: string }
   | { type: 'copyPath'; path: string };
 
+export interface ActiveProjectInfo {
+  id: string;
+  name: string;
+  path: string;
+}
+
 export type HostToWebviewMessage =
   | {
       type: 'stateSync';
@@ -141,6 +147,7 @@ export type HostToWebviewMessage =
       config: SwitcherConfig;
       openMode: OpenMode;
       configError: string | null;
+      activeProjects?: ActiveProjectInfo[];
       undoRecords?: ProjectRecord[];
     }
   | { type: 'dropFallback'; reason: string }
