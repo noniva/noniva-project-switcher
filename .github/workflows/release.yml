@@ -35,10 +35,14 @@ jobs:
         run: npm run package
 
       - name: Publish to VS Code Marketplace
-        if: ${{ secrets.VSCE_PAT != '' }}
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: npx @vscode/vsce publish --packagePath noniva-project-switcher-*.vsix -p "$VSCE_PAT"
+        run: |
+          if [ -n "$VSCE_PAT" ]; then
+            npx @vscode/vsce publish --packagePath noniva-project-switcher-*.vsix -p "$VSCE_PAT"
+          else
+            echo "VSCE_PAT secret is not set; skipping Marketplace publish."
+          fi
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
