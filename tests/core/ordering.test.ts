@@ -178,6 +178,39 @@ test('reorderManual moves single and multiple dragged items before, after, and t
   assert.notEqual(unchanged[0], initial[0]);
 });
 
+test('reorderManual reorders unpinned recent items within Recent and sortProjects preserves order', () => {
+  const initial = [
+    makeProject({ id: 'p0', name: 'p0', pinned: true, manualOrder: 0, lastOpenedAt: 500 }),
+    makeProject({ id: 'r1', name: 'r1', pinned: false, manualOrder: null, lastOpenedAt: 300 }),
+    makeProject({ id: 'r2', name: 'r2', pinned: false, manualOrder: null, lastOpenedAt: 200 }),
+    makeProject({ id: 'r3', name: 'r3', pinned: false, manualOrder: null, lastOpenedAt: 100 })
+  ];
+
+  const movedBefore = reorderManual(initial, ['r3'], 'r1', 'before', 'recency');
+  assert.deepEqual(
+    movedBefore.filter((p) => !p.pinned).map((p) => [p.id, p.manualOrder]),
+    [
+      ['r3', 0],
+      ['r1', 1],
+      ['r2', 2]
+    ]
+  );
+  assert.deepEqual(
+    movedBefore.filter((p) => p.pinned).map((p) => [p.id, p.manualOrder]),
+    [['p0', 0]]
+  );
+
+  // Subsequent sortProjects keeps manual unpinned order before new auto-sorted items
+  const withNew = [
+    ...movedBefore,
+    makeProject({ id: 'r4', name: 'r4', pinned: false, manualOrder: null, lastOpenedAt: 999 })
+  ];
+  assert.deepEqual(
+    sortProjects(withNew, 'recency').map((p) => p.id),
+    ['p0', 'r3', 'r1', 'r2', 'r4']
+  );
+});
+
 test('filterProjects matches multi-token queries across fields and activeTag while preserving order', () => {
   const activeBadge: BadgeDefinition = { id: 'Active', label: 'Active Work', color: '#00ff00' };
   const archiveBadge: BadgeDefinition = { id: 'archive', label: 'Archived', color: '#888888' };

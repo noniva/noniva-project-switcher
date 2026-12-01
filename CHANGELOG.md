@@ -2,6 +2,11 @@
 
 All notable changes to **Noniva Project Switcher** (`tongchai.noniva-project-switcher`) will be documented in this file.
 
+## [0.1.5] - 2026-12-01
+
+### Added
+- Enabled drag-and-drop manual reordering within the **Recent & Frequent** list (persisted via `manualOrder` across reloads) as well as dropping Recent rows anywhere onto `.pinned-grid` or the Pinned header to pin them.
+
 ## [0.1.4] - 2026-11-30
 
 ### Added

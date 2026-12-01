@@ -42,8 +42,13 @@ export function sortProjects(
     return compareRecencyTieBreak(a, b);
   });
 
+  const manualUnpinned = unpinned
+    .filter((p) => p.manualOrder !== null)
+    .sort((a, b) => (a.manualOrder as number) - (b.manualOrder as number));
+  const autoUnpinned = unpinned.filter((p) => p.manualOrder === null);
+
   if (autoSort === 'recency') {
-    unpinned.sort((a, b) => {
+    autoUnpinned.sort((a, b) => {
       if (b.lastOpenedAt !== a.lastOpenedAt) {
         return b.lastOpenedAt - a.lastOpenedAt;
       }
@@ -53,7 +58,7 @@ export function sortProjects(
       return a.name.localeCompare(b.name);
     });
   } else if (autoSort === 'frequency') {
-    unpinned.sort((a, b) => {
+    autoUnpinned.sort((a, b) => {
       if (b.openCount !== a.openCount) {
         return b.openCount - a.openCount;
       }
@@ -62,17 +67,17 @@ export function sortProjects(
   } else {
     const maxLogFreq = Math.max(
       1,
-      ...unpinned.map((p) => Math.log1p(Math.max(0, p.openCount)))
+      ...autoUnpinned.map((p) => Math.log1p(Math.max(0, p.openCount)))
     );
     const scores = new Map<ProjectRecord, number>();
-    for (const p of unpinned) {
+    for (const p of autoUnpinned) {
       const ageDays = Math.max(0, (nowMs - p.lastOpenedAt) / MS_PER_DAY);
       const score =
         0.55 * (Math.log1p(Math.max(0, p.openCount)) / maxLogFreq) +
         0.45 * Math.exp(-ageDays / 14);
       scores.set(p, score);
     }
-    unpinned.sort((a, b) => {
+    autoUnpinned.sort((a, b) => {
       const aScore = scores.get(a) ?? 0;
       const bScore = scores.get(b) ?? 0;
       if (Math.abs(aScore - bScore) > 1e-12) {
@@ -82,19 +87,20 @@ export function sortProjects(
     });
   }
 
-  return [...pinned, ...unpinned];
+  return [...pinned, ...manualUnpinned, ...autoUnpinned];
 }
 
 /**
- * Reorders dragged projects within the pinned tier and re-indexes manualOrder 0..n-1.
+ * Reorders dragged projects within the pinned or unpinned tier and re-indexes manualOrder 0..n-1.
  */
 export function reorderManual(
   projects: readonly ProjectRecord[],
   draggedIds: readonly string[],
   targetId: string | null,
-  position: 'before' | 'after' | 'end-of-pinned'
+  position: 'before' | 'after' | 'end-of-pinned',
+  autoSort: AutoSortMode = 'recency'
 ): ProjectRecord[] {
-  const sorted = sortProjects(projects, 'recency');
+  const sorted = sortProjects(projects, autoSort);
   const draggedSet = new Set(draggedIds);
   const dragged = sorted.filter((p) => draggedSet.has(p.id));
   if (dragged.length === 0) {
@@ -103,6 +109,29 @@ export function reorderManual(
 
   const remainingPinned = sorted.filter((p) => p.pinned && !draggedSet.has(p.id));
   const remainingUnpinned = sorted.filter((p) => !p.pinned && !draggedSet.has(p.id));
+  const targetProject = targetId !== null ? sorted.find((p) => p.id === targetId) : undefined;
+
+  if (position !== 'end-of-pinned' && targetProject && !targetProject.pinned) {
+    const targetIdx = remainingUnpinned.findIndex((p) => p.id === targetId);
+    const insertIdx =
+      targetIdx === -1
+        ? remainingUnpinned.length
+        : position === 'before'
+          ? targetIdx
+          : targetIdx + 1;
+
+    const nextUnpinned = [
+      ...remainingUnpinned.slice(0, insertIdx),
+      ...dragged,
+      ...remainingUnpinned.slice(insertIdx)
+    ].map((p, index) => ({
+      ...cloneProject(p),
+      pinned: false,
+      manualOrder: index
+    }));
+
+    return [...remainingPinned.map(cloneProject), ...nextUnpinned];
+  }
 
   let insertIdx = remainingPinned.length;
   if (position !== 'end-of-pinned' && targetId !== null) {

@@ -925,8 +925,9 @@ document.addEventListener('dragover', (event) => {
 
   const targetEl = event.target instanceof Element ? event.target : null;
   const pinnedCard = targetEl?.closest<HTMLElement>('.project-card[data-pinned="true"]');
+  const recentRow = targetEl?.closest<HTMLElement>('.recent-row[data-pinned="false"]');
   const pinnedTarget = targetEl?.closest<HTMLElement>(
-    '#pinnedDropTarget, [data-drop-zone="pinned-empty"]'
+    '#pinnedDropTarget, .pinned-grid, [data-drop-zone="pinned-empty"]'
   );
 
   for (const el of Array.from(
@@ -935,12 +936,17 @@ document.addEventListener('dragover', (event) => {
     el.classList.remove('drop-before', 'drop-after', 'is-pin-target');
   }
 
-  const targetId = pinnedCard?.getAttribute('data-project-id');
-  if (pinnedCard && targetId && !internalDragIds.includes(targetId)) {
-    event.preventDefault();
-    const rect = pinnedCard.getBoundingClientRect();
-    const isBefore = event.clientX < rect.left + rect.width / 2;
-    pinnedCard.classList.add(isBefore ? 'drop-before' : 'drop-after');
+  const reorderCard = pinnedCard ?? recentRow;
+  if (reorderCard) {
+    const targetId = reorderCard.getAttribute('data-project-id');
+    if (targetId && !internalDragIds.includes(targetId)) {
+      event.preventDefault();
+      const rect = reorderCard.getBoundingClientRect();
+      const isBefore = pinnedCard
+        ? event.clientX < rect.left + rect.width / 2
+        : event.clientY < rect.top + rect.height / 2;
+      reorderCard.classList.add(isBefore ? 'drop-before' : 'drop-after');
+    }
   } else if (pinnedTarget) {
     event.preventDefault();
     pinnedTarget.classList.add('is-pin-target');
@@ -972,16 +978,21 @@ document.addEventListener('drop', (event) => {
   const draggedIds = internalDragIds;
   const targetEl = event.target instanceof Element ? event.target : null;
   const pinnedCard = targetEl?.closest<HTMLElement>('.project-card[data-pinned="true"]');
+  const recentRow = targetEl?.closest<HTMLElement>('.recent-row[data-pinned="false"]');
   const pinnedTarget = targetEl?.closest<HTMLElement>(
-    '#pinnedDropTarget, [data-drop-zone="pinned-empty"]'
+    '#pinnedDropTarget, .pinned-grid, [data-drop-zone="pinned-empty"]'
   );
 
-  if (pinnedCard) {
+  const reorderCard = pinnedCard ?? recentRow;
+  if (reorderCard) {
     event.preventDefault();
-    const targetId = pinnedCard.getAttribute('data-project-id');
+    const targetId = reorderCard.getAttribute('data-project-id');
     if (targetId && !draggedIds.includes(targetId)) {
-      const rect = pinnedCard.getBoundingClientRect();
-      const position = event.clientX < rect.left + rect.width / 2 ? 'before' : 'after';
+      const rect = reorderCard.getBoundingClientRect();
+      const isBefore = pinnedCard
+        ? event.clientX < rect.left + rect.width / 2
+        : event.clientY < rect.top + rect.height / 2;
+      const position = isBefore ? 'before' : 'after';
       vscode.postMessage({ type: 'reorderManual', draggedIds, targetId, position });
     }
   } else if (pinnedTarget) {

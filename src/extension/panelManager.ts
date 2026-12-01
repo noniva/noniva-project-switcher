@@ -590,7 +590,8 @@ export class PanelManager implements vscode.Disposable {
         await this.stateStore.applyManualReorder(
           message.draggedIds,
           message.targetId,
-          message.position
+          message.position,
+          this.lastValidConfig.defaults.autoSort
         );
         await this.syncState();
         break;

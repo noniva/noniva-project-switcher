@@ -1,6 +1,7 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import {
+  AutoSortMode,
   OpenMode,
   ProjectRecord,
   ProjectStateFile,
@@ -152,7 +153,7 @@ function sanitizeStoredRecord(raw: unknown): ProjectRecord | null {
       : deriveProjectName(displayPath, kind);
   const pinned = raw.pinned === true;
   const manualOrder =
-    pinned && typeof raw.manualOrder === 'number' && Number.isFinite(raw.manualOrder)
+    typeof raw.manualOrder === 'number' && Number.isFinite(raw.manualOrder)
       ? raw.manualOrder
       : null;
 
@@ -634,11 +635,12 @@ export class StateStore {
   applyManualReorder(
     draggedIds: readonly string[],
     targetId: string | null,
-    position: 'before' | 'after' | 'end-of-pinned'
+    position: 'before' | 'after' | 'end-of-pinned',
+    autoSort: AutoSortMode = 'recency'
   ): Promise<ProjectStateFile> {
     return this.enqueue(async () => {
       const state = await this.readStateFromDisk();
-      const reordered = reorderManual(state.projects, draggedIds, targetId, position);
+      const reordered = reorderManual(state.projects, draggedIds, targetId, position, autoSort);
       const prevById = new Map(state.projects.map((p) => [p.id, p]));
       const changed =
         reordered.length !== state.projects.length ||
