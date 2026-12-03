@@ -2,6 +2,12 @@
 
 All notable changes to **Noniva Project Switcher** (`tongchai.noniva-project-switcher`) will be documented in this file.
 
+## [0.1.8] - 2026-12-03
+
+### Added
+- Display the currently open project's icon (`iconDataUri` or configured icon with project accent color) alongside the live status dot in the **Workspace Command Deck** hero heading.
+- Persist the selected **Pinned & Manual Order** view mode (`Full` / `Mini` / `List`) in `state.json` alongside the preferred open mode (`Current Window` / `New Window`) so both preferences are remembered across panel closes and VS Code restarts.
+
 ## [0.1.7] - 2026-12-02
 
 ### Added

@@ -503,10 +503,36 @@ test('renderAppHtml displays currently open project in hero heading and marks ma
     })
   );
   assert.ok(singleHtml.includes('class="hero-heading-live"'));
+  assert.ok(singleHtml.includes('class="proj-icon-box"'));
   assert.ok(singleHtml.includes('<span>Beta &lt;App&gt;</span>'));
   assert.ok(singleHtml.includes('class="recent-row is-current"'));
   assert.equal(singleHtml.includes('class="project-card is-current"'), false);
   assert.ok(singleHtml.includes('class="current-pill"'));
+
+  const customIconItem = makeItem({
+    id: 'p3',
+    name: 'Gamma',
+    path: 'D:\\Work\\gamma',
+    color: '#7ED49B',
+    iconDataUri: 'data:image/png;base64,iVBORw0KGgo='
+  });
+  const customIconHtml = renderAppHtml(
+    makeState({
+      items: [customIconItem],
+      activeProjects: [{ id: 'p3', name: 'Gamma', path: 'D:\\Work\\gamma' }]
+    })
+  );
+  assert.ok(customIconHtml.includes('style="--card-accent: #7ED49B"'));
+  assert.ok(customIconHtml.includes('<span class="proj-icon-box has-img" aria-hidden="true"><img class="proj-icon-img" src="data:image/png;base64,iVBORw0KGgo=" alt="" /></span>'));
+
+  const untrackedHtml = renderAppHtml(
+    makeState({
+      items: [pinnedItem],
+      activeProjects: [{ id: 'p-untracked', name: 'Untracked', path: 'D:\\Work\\untracked' }]
+    })
+  );
+  assert.ok(untrackedHtml.includes('class="hero-heading-live"'));
+  assert.ok(untrackedHtml.includes('<span>Untracked</span>'));
 
   const multiHtml = renderAppHtml(
     makeState({

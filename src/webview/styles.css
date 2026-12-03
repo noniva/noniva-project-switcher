@@ -428,6 +428,12 @@ body.vscode-high-contrast-light .hero-card::before {
   flex-shrink: 0;
 }
 
+.hero-heading-live .proj-icon-box {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-control);
+}
+
 .hero-sub {
   margin: 4px 0 0;
   font-size: 0.875rem;

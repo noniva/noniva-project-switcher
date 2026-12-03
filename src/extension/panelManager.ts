@@ -289,6 +289,7 @@ export class PanelManager implements vscode.Disposable {
         items,
         config: this.lastValidConfig,
         openMode: effectiveMode,
+        pinnedViewMode: state.pinnedViewMode ?? 'full',
         configError: this.configError,
         activeProjects
       };
@@ -641,6 +642,10 @@ export class PanelManager implements vscode.Disposable {
         break;
       case 'setOpenMode':
         await this.stateStore.setPreferredOpenMode(message.openMode);
+        await this.syncState();
+        break;
+      case 'setPinnedView':
+        await this.stateStore.setPinnedViewMode(message.pinnedViewMode);
         await this.syncState();
         break;
       case 'openConfig':

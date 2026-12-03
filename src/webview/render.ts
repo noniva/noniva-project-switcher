@@ -2,6 +2,7 @@ import {
   type ActiveProjectInfo,
   type BadgeDefinition,
   type OpenMode,
+  type PinnedViewMode,
   type ProjectViewItem,
   type SwitcherConfig,
   type WebviewToHostMessage,
@@ -10,10 +11,9 @@ import {
 import { collectFilterTags, filterProjects } from '../core/ordering';
 import { escapeHtml, renderIconSvg } from './icons';
 
-export { escapeHtml };
+export { escapeHtml, type PinnedViewMode };
 
 export type DeckTab = 'search' | 'import';
-export type PinnedViewMode = 'full' | 'mini' | 'list';
 
 export interface RenderState {
   items: readonly ProjectViewItem[];
@@ -79,7 +79,7 @@ function renderBrandMarkHtml(brandIconUri: string | undefined): string {
 }
 
 function renderProjectIconBoxHtml(
-  item: ProjectViewItem,
+  item: Pick<ProjectViewItem, 'icon' | 'iconDataUri'>,
   defaultIcon: string,
   svgSize: number
 ): string {
@@ -531,10 +531,24 @@ export function renderAppHtml(state: RenderState): string {
   const activeTab: DeckTab = state.deckTab ?? 'search';
   const heroStyleClass = `hero-card hero-style-${banner.style}`;
   const activeProjects = state.activeProjects ?? [];
+  const primaryActiveItem =
+    activeProjects.length > 0
+      ? state.items.find((item) => item.id === activeProjects[0].id)
+      : undefined;
+  const activeAccent = safeColor(
+    primaryActiveItem?.color || primaryActiveItem?.badges[0]?.color,
+    'var(--ember)'
+  );
   const heroHeadingHtml =
     activeProjects.length > 0
       ? `<h2 class="hero-heading" title="${escapeHtml(activeProjects.map((p) => `${p.name} (${p.path})`).join('\n'))}">` +
-        `<span class="hero-heading-live"><span class="pill-dot dot-active" aria-hidden="true"></span>` +
+        `<span class="hero-heading-live" style="--card-accent: ${activeAccent}">` +
+        `<span class="pill-dot dot-active" aria-hidden="true"></span>` +
+        renderProjectIconBoxHtml(
+          primaryActiveItem ?? { icon: state.config.defaultIcon },
+          state.config.defaultIcon,
+          17
+        ) +
         `<span>${escapeHtml(activeProjects.map((p) => p.name).join(', '))}</span></span></h2>`
       : `<h2 class="hero-heading">${escapeHtml(banner.title)}</h2>`;
   const heroHeaderHtml = banner.enabled

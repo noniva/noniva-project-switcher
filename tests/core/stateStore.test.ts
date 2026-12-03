@@ -299,6 +299,25 @@ test('hasExplicitOpenMode is undefined initially and becomes true after setPrefe
   assert.equal(reloaded.hasExplicitOpenMode, true);
 });
 
+test('setPinnedViewMode persists pinnedViewMode across reloads', async () => {
+  const storageDir = await makeTempDir();
+  const store = new StateStore(storageDir);
+
+  const initialState = await store.load();
+  assert.equal(initialState.pinnedViewMode, undefined);
+
+  const afterMini = await store.setPinnedViewMode('mini');
+  assert.equal(afterMini.pinnedViewMode, 'mini');
+
+  const reloaded = await new StateStore(storageDir).load();
+  assert.equal(reloaded.pinnedViewMode, 'mini');
+
+  const afterList = await store.setPinnedViewMode('list');
+  assert.equal(afterList.pinnedViewMode, 'list');
+  const reloadedList = await new StateStore(storageDir).load();
+  assert.equal(reloadedList.pinnedViewMode, 'list');
+});
+
 test('launch with markPendingAutoTrackSkip avoids double-counting openCount on matching auto-track within 15s', async () => {
   const storageDir = await makeTempDir();
   const store = new StateStore(storageDir);

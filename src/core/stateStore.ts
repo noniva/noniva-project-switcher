@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import {
   AutoSortMode,
   OpenMode,
+  PinnedViewMode,
   ProjectRecord,
   ProjectStateFile,
   deriveProjectName,
@@ -350,6 +351,13 @@ export class StateStore {
     };
     if (parsed.hasExplicitOpenMode === true) {
       state.hasExplicitOpenMode = true;
+    }
+    if (
+      parsed.pinnedViewMode === 'full' ||
+      parsed.pinnedViewMode === 'mini' ||
+      parsed.pinnedViewMode === 'list'
+    ) {
+      state.pinnedViewMode = parsed.pinnedViewMode;
     }
     if (
       isPlainObject(parsed.pendingAutoTrackSkip) &&
@@ -727,6 +735,21 @@ export class StateStore {
         ...state,
         preferredOpenMode: mode,
         hasExplicitOpenMode: true
+      };
+      await this.writeAtomic(nextState);
+      return nextState;
+    });
+  }
+
+  setPinnedViewMode(mode: PinnedViewMode): Promise<ProjectStateFile> {
+    return this.enqueue(async () => {
+      const state = await this.readStateFromDisk();
+      if (state.pinnedViewMode === mode) {
+        return state;
+      }
+      const nextState: ProjectStateFile = {
+        ...state,
+        pinnedViewMode: mode
       };
       await this.writeAtomic(nextState);
       return nextState;

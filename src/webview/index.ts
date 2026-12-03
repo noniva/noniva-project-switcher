@@ -533,6 +533,7 @@ function handleActionClick(target: HTMLElement, event: MouseEvent): void {
         state.pinnedViewMode = nextView;
         vscode.setState?.({ ...(vscode.getState?.() ?? {}), pinnedViewMode: nextView });
         render(false);
+        vscode.postMessage({ type: 'setPinnedView', pinnedViewMode: nextView });
       }
       break;
     }
@@ -1060,6 +1061,14 @@ window.addEventListener('message', (event: MessageEvent<HostToWebviewMessage>) =
       state.items = msg.items;
       state.config = msg.config;
       state.openMode = msg.openMode;
+      if (
+        msg.pinnedViewMode === 'full' ||
+        msg.pinnedViewMode === 'mini' ||
+        msg.pinnedViewMode === 'list'
+      ) {
+        state.pinnedViewMode = msg.pinnedViewMode;
+        vscode.setState?.({ ...(vscode.getState?.() ?? {}), pinnedViewMode: msg.pinnedViewMode });
+      }
       state.configError = msg.configError;
       state.activeProjects = msg.activeProjects ?? [];
       const validIds = new Set(msg.items.map((item) => item.id));

@@ -1,5 +1,7 @@
 export type OpenMode = 'current' | 'newWindow';
 
+export type PinnedViewMode = 'full' | 'mini' | 'list';
+
 export type AutoSortMode = 'frequency_recency' | 'recency' | 'frequency';
 
 export interface BadgeDefinition {
@@ -79,6 +81,7 @@ export interface ProjectStateFile {
   version: 1;
   preferredOpenMode: OpenMode;
   hasExplicitOpenMode?: boolean;
+  pinnedViewMode?: PinnedViewMode;
   pendingAutoTrackSkip?: PendingAutoTrackSkip;
   projects: ProjectRecord[];
 }
@@ -128,6 +131,7 @@ export type WebviewToHostMessage =
   | { type: 'addFolders' }
   | { type: 'dropPaths'; urisText: string; filePaths: string[] }
   | { type: 'setOpenMode'; openMode: OpenMode }
+  | { type: 'setPinnedView'; pinnedViewMode: PinnedViewMode }
   | { type: 'openConfig' }
   | { type: 'reloadConfig' }
   | { type: 'refreshLocalMeta' }
@@ -146,6 +150,7 @@ export type HostToWebviewMessage =
       items: ProjectViewItem[];
       config: SwitcherConfig;
       openMode: OpenMode;
+      pinnedViewMode?: PinnedViewMode;
       configError: string | null;
       activeProjects?: ActiveProjectInfo[];
       undoRecords?: ProjectRecord[];
